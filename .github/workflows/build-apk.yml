@@ -12,27 +12,45 @@ jobs:
       - name: Ambil kod repositori
         uses: actions/checkout@v4
 
-      - name: Sediakan Node.js
+      - name: Sediakan Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
-      - name: Sediakan Java 17
-        uses: actions/setup-java@v4
+      - name: Sediakan Java 21
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
-      - name: Sediakan folder web
+      - name: Semak & salin fail HTML
         run: |
+          ls -la
           mkdir -p www
-          cp index.html www/index.html
+          if [ -f "index.html" ]; then
+            cp index.html www/index.html
+          else
+            FOUND=$(find . -maxdepth 3 -iname "*index*.html" | head -n 1)
+            if [ -n "$FOUND" ]; then
+              echo "Jumpa fail: $FOUND"
+              cp "$FOUND" www/index.html
+            else
+              echo "RALAT: Fail index.html tidak dijumpai dalam repositori!"
+              exit 1
+            fi
+          fi
 
-      - name: Pasang Capacitor dan bina projek Android
+      - name: Bina projek Capacitor Android
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "Orbit Kautsar" "com.kautsar.orbit" --web-dir www
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.kautsar.orbit",
+            "appName": "Orbit Kautsar",
+            "webDir": "www"
+          }
+          EOF
           npx cap add android
           npx cap copy android
 
